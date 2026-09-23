@@ -50,8 +50,10 @@ DOSSIER_DONNEES <- "~/Desktop/Data_POM"   # MODIFIE ce chemin vers ton dossier d
 zone_etude          <- st_read(file.path(DOSSIER_DONNEES, "ZOI.shp"))
 patches             <- st_read(file.path(DOSSIER_DONNEES, "Grazing_Patches.shp"))
 parcelles_invekos   <- st_read(file.path(DOSSIER_DONNEES, "Hull_data.shp"))
-occurrences_points     <- st_read(file.path(DOSSIER_DONNEES, "a17_spec_B.gpkg"), layer = "a17_pt_spec")
-occurrences_polygones  <- st_read(file.path(DOSSIER_DONNEES, "a17_spec_B.gpkg"), layer = "a17_pol_spec")
+occurrences_points <- st_read(
+  file.path(DOSSIER_DONNEES, "a17_spec_B_filtre.gpkg"),
+  layer = "a17_pt_spec_filtre"
+)
 
 # ------------------------------------------------------------------------------
 # 4. HARMONISATION DU CRS
@@ -60,7 +62,7 @@ zone_etude          <- st_transform(zone_etude, CRS_PROJET)
 patches             <- st_transform(patches, CRS_PROJET)
 parcelles_invekos   <- st_transform(parcelles_invekos, CRS_PROJET)
 occurrences_points     <- st_transform(occurrences_points, CRS_PROJET)
-occurrences_polygones  <- st_transform(occurrences_polygones, CRS_PROJET)
+
 
 # ------------------------------------------------------------------------------
 # 5. IDENTIFIANT UNIQUE ET PERMANENT POUR CHAQUE PATCH
@@ -378,15 +380,24 @@ paires_nouveau_chemin <- data.frame(
 )
 
 # ------------------------------------------------------------
+# 6E. Nouvelles connexions demandées
+# ------------------------------------------------------------
+
+paires_supplementaires <- data.frame(
+  patch_a = c(12L, 13L),
+  patch_b = c(3L, 3L)
+)
+
+# ------------------------------------------------------------
 # 6D. Combinaison des anciennes paires et du nouveau chemin
 # ------------------------------------------------------------
 
 paires_patches <- bind_rows(
   paires_initiales,
-  paires_nouveau_chemin
+  paires_nouveau_chemin,
+  paires_supplementaires
 ) %>%
   distinct(patch_a, patch_b, .keep_all = TRUE)
-
 # ------------------------------------------------------------
 # 6E. Vérifications
 # ------------------------------------------------------------
@@ -685,7 +696,7 @@ cat("zone_etude :", st_crs(zone_etude)$input, "\n")
 cat("patches :", st_crs(patches)$input, "\n")
 cat("parcelles_invekos :", st_crs(parcelles_invekos)$input, "\n")
 cat("occurrences_points :", st_crs(occurrences_points)$input, "\n")
-cat("occurrences_polygones :", st_crs(occurrences_polygones)$input, "\n\n")
+
 
 cat("=== COLONNES DE LA COUCHE INVEKOS ===\n")
 print(names(parcelles_invekos))

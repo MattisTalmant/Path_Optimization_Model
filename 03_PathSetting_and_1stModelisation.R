@@ -252,26 +252,17 @@ if (length(colonnes_manquantes) > 0) {
 
 # Vérification du nombre de paires
 
-if (nrow(paires_patches) != 13) {
-  
-  warning(
-    
-    "ATTENTION : le script a été conçu pour les 13 paires actuellement ",
-    "définies. Le nombre de paires détectées est : ",
-    
-    nrow(paires_patches)
-    
+if (nrow(paires_patches) == 0) {
+  stop(
+    "ERREUR : aucune paire de patches n'est définie."
   )
-  
 }
-
 
 cat(
   "Nombre de paires à reconnecter :",
   nrow(paires_patches),
   "\n\n"
 )
-
 
 
 # ==============================================================================
@@ -2667,7 +2658,7 @@ fichier_chemins_complet <- file.path(
   
   DOSSIER_SORTIE_CHEMINS,
   
-  "chemins_finaux_13_paires.gpkg"
+  "chemins_finaux_.gpkg"
   
 )
 
@@ -2687,7 +2678,7 @@ st_write(
   
   fichier_chemins_complet,
   
-  layer = "chemins_finaux",
+  layer = "chemins_finaux2",
   
   quiet = TRUE
   
