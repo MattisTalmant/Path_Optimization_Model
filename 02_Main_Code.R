@@ -1,21 +1,21 @@
 # ==============================================================================
-# MÉMOIRE - Reconnexion des patches de pâturage (Hungarian Grey Cattle)
-# Parc national Neusiedler See-Seewinkel, Autriche
+# MASTER'S THESIS - Reconnecting grazing patches (Hungarian Grey Cattle)
+# Neusiedler See-Seewinkel National Park, Austria
 #
-# ÉTAPE 1 / 5 : Configuration du projet + import des couches + calcul des
-#               points de bordure les plus proches entre patches
+# STEP 1 / 5: Project configuration + layer import + calculation of the
+#             nearest boundary points between patches
 #
-# CHANGEMENT PAR RAPPORT À LA VERSION PRÉCÉDENTE :
-# On n'utilise plus les centroïdes. Chaque chemin doit démarrer/arriver sur
-# le point précis de la BORDURE d'un patch le plus proche de la bordure de
-# l'autre patch à relier. Ce point est donc spécifique à CHAQUE PAIRE de
-# patches, et non plus un point unique par patch.
+# CHANGE COMPARED TO THE PREVIOUS VERSION:
+# Centroids are no longer used. Each path must start/end at the precise point
+# on the BOUNDARY of one patch that is closest to the boundary of the other
+# patch to be connected. This point is therefore specific to EACH PAIR of
+# patches, rather than a single point for each patch.
 # ==============================================================================
 
 
 # ------------------------------------------------------------------------------
-# 0. INSTALLATION DES PACKAGES (à exécuter une seule fois, puis commente
-#    ces lignes avec un # devant chacune, ou supprime-les)
+# 0. PACKAGE INSTALLATION (run only once, then comment out
+#    these lines by adding a # in front of each one, or delete them)
 # ------------------------------------------------------------------------------
 
 # install.packages("sf")
@@ -26,7 +26,7 @@
 
 
 # ------------------------------------------------------------------------------
-# 1. CHARGEMENT DES LIBRAIRIES (à exécuter à chaque session)
+# 1. LOADING LIBRARIES (run at each session)
 # ------------------------------------------------------------------------------
 
 library(sf)
@@ -37,15 +37,15 @@ library(ggplot2)
 
 
 # ------------------------------------------------------------------------------
-# 2. CONFIGURATION DU PROJET
+# 2. PROJECT CONFIGURATION
 # ------------------------------------------------------------------------------
 
 CRS_PROJET <- 31287   # MGI / Austria Lambert
-DOSSIER_DONNEES <- "~/Desktop/Data_POM"   # MODIFIE ce chemin vers ton dossier de données
+DOSSIER_DONNEES <- "/Users/mattistalmant/Desktop/MT_POM/Data_POM"   # MODIFY this path to point to your data folder
 
 
 # ------------------------------------------------------------------------------
-# 3. IMPORT DES COUCHES
+# 3. IMPORTING LAYERS
 # ------------------------------------------------------------------------------
 zone_etude          <- st_read(file.path(DOSSIER_DONNEES, "ZOI.shp"))
 patches             <- st_read(file.path(DOSSIER_DONNEES, "Grazing_Patches.shp"))
@@ -56,7 +56,7 @@ occurrences_points <- st_read(
 )
 
 # ------------------------------------------------------------------------------
-# 4. HARMONISATION DU CRS
+# 4. CRS HARMONIZATION
 # ------------------------------------------------------------------------------
 zone_etude          <- st_transform(zone_etude, CRS_PROJET)
 patches             <- st_transform(patches, CRS_PROJET)
@@ -65,60 +65,60 @@ occurrences_points     <- st_transform(occurrences_points, CRS_PROJET)
 
 
 # ------------------------------------------------------------------------------
-# 5. IDENTIFIANT UNIQUE ET PERMANENT POUR CHAQUE PATCH
+# 5. UNIQUE AND PERMANENT IDENTIFIER FOR EACH PATCH
 # ------------------------------------------------------------------------------
 #
-# IMPORTANT :
+# IMPORTANT:
 #
-# Les anciens identifiants doivent rester inchangés.
+# Existing identifiers must remain unchanged.
 #
-# Les nouveaux patches doivent posséder les identifiants 52, 53, 54 et 55.
+# The new patches must have identifiers 52, 53, 54 and 55.
 #
-# Le script ne recrée donc JAMAIS les identifiants avec seq_len().
+# The script therefore NEVER recreates identifiers using seq_len().
 #
-# Il récupère les identifiants enregistrés dans la couche QGIS, puis les
-# convertit en nombres entiers si le Shapefile les a importés comme texte.
+# It retrieves the identifiers stored in the QGIS layer, then converts them
+# to integers if the Shapefile imported them as text.
 # ------------------------------------------------------------------------------
 
 
 # ------------------------------------------------------------------------------
-# 5.1. Vérification de l'existence de la colonne patch_id
+# 5.1. Check whether the patch_id column exists
 # ------------------------------------------------------------------------------
 
 if (!"patch_id" %in% names(patches)) {
   
   stop(
-    "ERREUR : la colonne 'patch_id' est absente de la couche ",
-    "'Grazing_Patches.shp'.\n\n",
-    "Crée cette colonne dans QGIS et attribue un identifiant permanent ",
-    "à chaque patch."
+    "ERROR: the 'patch_id' column is missing from the ",
+    "'Grazing_Patches.shp' layer.\n\n",
+    "Create this column in QGIS and assign a permanent identifier ",
+    "to each patch."
   )
   
 }
 
 
 # ------------------------------------------------------------------------------
-# 5.2. Conversion de patch_id en entier numérique
+# 5.2. Convert patch_id to numeric integers
 # ------------------------------------------------------------------------------
 #
-# Cette conversion est indispensable.
+# This conversion is essential.
 #
-# Dans un Shapefile, une colonne contenant 1, 2, 3, etc. peut être importée
-# comme texte. Par exemple :
+# In a Shapefile, a column containing 1, 2, 3, etc. may be imported
+# as text. For example:
 #
 # "1", "2", "3", ..., "55"
 #
-# La fonction as.integer(as.character(...)) convertit ces valeurs en :
+# The as.integer(as.character(...)) function converts these values into:
 #
 # 1, 2, 3, ..., 55
 #
-# IMPORTANT :
-# Cette opération convertit le type de la colonne.
-# Elle ne recrée pas les identifiants et ne modifie pas leur valeur.
+# IMPORTANT:
+# This operation changes the column type.
+# It does not recreate the identifiers or modify their values.
 # ------------------------------------------------------------------------------
 
 cat(
-  "Type de patch_id avant conversion :",
+  "patch_id type before conversion:",
   paste(class(patches$patch_id), collapse = ", "),
   "\n"
 )
@@ -133,14 +133,14 @@ patches$patch_id <- suppressWarnings(
 
 
 cat(
-  "Type de patch_id après conversion :",
+  "patch_id type after conversion:",
   paste(class(patches$patch_id), collapse = ", "),
   "\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 5.3. Vérification des valeurs non converties
+# 5.3. Check for values that could not be converted
 # ------------------------------------------------------------------------------
 
 if (anyNA(patches$patch_id)) {
@@ -150,19 +150,19 @@ if (anyNA(patches$patch_id)) {
   )
   
   stop(
-    "ERREUR : certaines valeurs de 'patch_id' ne sont pas numériques ",
-    "ou sont manquantes.\n\n",
-    "Lignes problématiques : ",
+    "ERROR: some 'patch_id' values are non-numeric ",
+    "or missing.\n\n",
+    "Problematic rows: ",
     paste(lignes_problematiques, collapse = ", "),
     "\n\n",
-    "Vérifie les valeurs de patch_id dans QGIS."
+    "Check the patch_id values in QGIS."
   )
   
 }
 
 
 # ------------------------------------------------------------------------------
-# 5.4. Vérification de l'unicité des identifiants
+# 5.4. Check that identifiers are unique
 # ------------------------------------------------------------------------------
 
 if (anyDuplicated(patches$patch_id) > 0) {
@@ -174,24 +174,24 @@ if (anyDuplicated(patches$patch_id) > 0) {
   )
   
   stop(
-    "ERREUR : plusieurs patches possèdent le même patch_id.\n\n",
-    "Identifiants dupliqués : ",
+    "ERROR: several patches have the same patch_id.\n\n",
+    "Duplicated identifiers: ",
     paste(identifiants_dupliques, collapse = ", "),
     "\n\n",
-    "Chaque patch doit avoir un identifiant unique."
+    "Each patch must have a unique identifier."
   )
   
 }
 
 
 # ------------------------------------------------------------------------------
-# 5.5. Vérification du nombre de patches
+# 5.5. Check the number of patches
 # ------------------------------------------------------------------------------
 
 nombre_patches <- nrow(patches)
 
 cat(
-  "Nombre de patches importés :",
+  "Number of imported patches:",
   nombre_patches,
   "\n"
 )
@@ -199,25 +199,25 @@ cat(
 if (nombre_patches != 55) {
   
   stop(
-    "ERREUR : le script attend 55 patches après l'ajout des quatre nouveaux ",
-    "polygones, mais ",
+    "ERROR: the script expects 55 patches after the addition of the four new ",
+    "polygons, but ",
     nombre_patches,
-    " patches ont été importés.\n\n",
-    "Vérifie que le fichier Grazing_Patches.shp contient bien les 51 anciens ",
-    "patches et les 4 nouveaux."
+    " patches were imported.\n\n",
+    "Check that the Grazing_Patches.shp file contains the 51 original ",
+    "patches and the 4 new ones."
   )
   
 }
 
 
 # ------------------------------------------------------------------------------
-# 5.6. Vérification des identifiants attendus
+# 5.6. Check the expected identifiers
 # ------------------------------------------------------------------------------
 #
-# Les identifiants attendus sont :
+# The expected identifiers are:
 #
-# 1 à 51  = anciens patches
-# 52 à 55 = nouveaux patches
+# 1 to 51  = original patches
+# 52 to 55 = new patches
 # ------------------------------------------------------------------------------
 
 identifiants_attendus <- seq_len(55)
@@ -239,30 +239,30 @@ if (
 ) {
   
   stop(
-    "ERREUR : les identifiants des patches ne correspondent pas à la série ",
-    "attendue de 1 à 55.\n\n",
-    "Identifiants manquants : ",
+    "ERROR: the patch identifiers do not match the expected sequence ",
+    "from 1 to 55.\n\n",
+    "Missing identifiers: ",
     ifelse(
       length(identifiants_manquants) == 0,
-      "aucun",
+      "none",
       paste(identifiants_manquants, collapse = ", ")
     ),
     "\n",
-    "Identifiants inattendus : ",
+    "Unexpected identifiers: ",
     ifelse(
       length(identifiants_incorrects) == 0,
-      "aucun",
+      "none",
       paste(identifiants_incorrects, collapse = ", ")
     ),
     "\n\n",
-    "Vérifie les valeurs de patch_id dans QGIS."
+    "Check the patch_id values in QGIS."
   )
   
 }
 
 
 # ------------------------------------------------------------------------------
-# 5.7. Contrôle spécifique des quatre nouveaux patches
+# 5.7. Specific check for the four new patches
 # ------------------------------------------------------------------------------
 
 nouveaux_patch_id <- c(
@@ -275,41 +275,91 @@ nouveaux_patch_id <- c(
 if (!all(nouveaux_patch_id %in% patches$patch_id)) {
   
   stop(
-    "ERREUR : les quatre nouveaux patches doivent posséder les identifiants ",
-    "52, 53, 54 et 55."
+    "ERROR: the four new patches must have the identifiers ",
+    "52, 53, 54 and 55."
   )
   
 }
 
 
 # ------------------------------------------------------------------------------
-# 5.8. Affichage final des identifiants
+# 5.8. Final display of identifiers
 # ------------------------------------------------------------------------------
 
 cat(
-  "Identifiants des patches :",
+  "Patch identifiers:",
   paste(sort(patches$patch_id), collapse = ", "),
   "\n"
 )
 
 cat(
-  "Contrôle réussi : patch_id est numérique, unique et complet.\n"
+  "Check successful: patch_id is numeric, unique and complete.\n"
 )
 
 cat(
-  "Les nouveaux patches sont :",
+  "The new patches are:",
   paste(nouveaux_patch_id, collapse = ", "),
   "\n\n"
 )
 
 
+# ==============================================================================
+# 5.9. PATCH AREAS AND DISTANCE TO THE NEAREST PATCH (ENN)
+# ==============================================================================
+
+# Area of each patch in hectares
+surface_ha <- as.numeric(
+  units::set_units(
+    st_area(patches),
+    ha
+  )
+)
+
+# Euclidean distances between all pairs of patches (in metres)
+distances_m <- units::drop_units(
+  st_distance(patches)
+)
+
+# Exclude the distance from each patch to itself
+diag(distances_m) <- Inf
+
+# For each patch, retain the minimum distance to another patch
+enn_m <- apply(
+  distances_m,
+  1,
+  min
+)
+
+# Create the table and rank patches from most to least isolated
+table_enn_patches <- data.frame(
+  ID = patches$patch_id,
+  Surface_ha = surface_ha,
+  ENN_m = enn_m
+) %>%
+  arrange(desc(ENN_m))
+
+# Export the table
+write.csv(
+  table_enn_patches,
+  file.path(
+    DOSSIER_DONNEES,
+    "ENN_surfaces_55_patches.csv"
+  ),
+  row.names = FALSE
+)
+
+cat(
+  "Table of patch areas and ENN distances exported: ",
+  file.path(DOSSIER_DONNEES, "ENN_surfaces_55_patches.csv"),
+  "\n"
+)
 
 # ============================================================
-# 6. DEFINITION DES PAIRES DE PATCHES
+# 6. DEFINITION OF PATCH PAIRS
 # ============================================================
 
 # ------------------------------------------------------------
-# 6A. Anciennes paires : conserver toutes les paires existantes
+# 6A. Original pairs: retain all existing pairs
 # ------------------------------------------------------------
 
 paires_initiales <- data.frame(
@@ -347,7 +397,7 @@ paires_initiales <- data.frame(
 )
 
 # ------------------------------------------------------------
-# 6B. Nouveau chemin à ajouter
+# 6B. New path to be added
 #
 # 18 → 52 → 53 → 54 → 9 → 55 → 11 → 17
 # ------------------------------------------------------------
@@ -367,7 +417,7 @@ route_nouveaux_patches <- data.frame(
 )
 
 # ------------------------------------------------------------
-# 6C. Transformation du nouveau chemin en paires successives
+# 6C. Convert the new path into successive pairs
 # ------------------------------------------------------------
 
 paires_nouveau_chemin <- data.frame(
@@ -380,7 +430,7 @@ paires_nouveau_chemin <- data.frame(
 )
 
 # ------------------------------------------------------------
-# 6E. Nouvelles connexions demandées
+# 6E. Additional requested connections
 # ------------------------------------------------------------
 
 paires_supplementaires <- data.frame(
@@ -389,7 +439,7 @@ paires_supplementaires <- data.frame(
 )
 
 # ------------------------------------------------------------
-# 6D. Combinaison des anciennes paires et du nouveau chemin
+# 6D. Combine the original pairs and the new path
 # ------------------------------------------------------------
 
 paires_patches <- bind_rows(
@@ -399,10 +449,10 @@ paires_patches <- bind_rows(
 ) %>%
   distinct(patch_a, patch_b, .keep_all = TRUE)
 # ------------------------------------------------------------
-# 6E. Vérifications
+# 6E. Checks
 # ------------------------------------------------------------
 
-# Vérification des identifiants utilisés
+# Check the identifiers used
 ids_utilises <- unique(
   c(
     paires_patches$patch_a,
@@ -416,13 +466,13 @@ ids_invalides <- ids_utilises[
 
 if (length(ids_invalides) > 0) {
   stop(
-    "Les identifiants suivants utilisés dans les paires ",
-    "n'existent pas dans la couche patches : ",
+    "The following identifiers used in the pairs ",
+    "do not exist in the patches layer: ",
     paste(ids_invalides, collapse = ", ")
   )
 }
 
-# Vérification du nouveau chemin
+# Check the new path
 paires_attendues_nouveau_chemin <- data.frame(
   patch_a = c(18L, 52L, 53L, 54L, 9L, 55L, 11L),
   patch_b = c(52L, 53L, 54L, 9L, 55L, 11L, 17L)
@@ -441,22 +491,22 @@ if (!all(
   )
 )) {
   stop(
-    "Le nouveau chemin 18-52-53-54-9-55-11-17 ",
-    "n'a pas été ajouté correctement."
+    "The new path 18-52-53-54-9-55-11-17 ",
+    "was not added correctly."
   )
 }
 
-cat("\nNombre total de paires à reconnecter :", nrow(paires_patches), "\n")
+cat("\nTotal number of pairs to reconnect:", nrow(paires_patches), "\n")
 
-cat("\nPaires du nouveau chemin :\n")
+cat("\nPairs in the new path:\n")
 print(paires_nouveau_chemin)
 
-cat("\nToutes les paires à reconnecter :\n")
+cat("\nAll pairs to reconnect:\n")
 print(paires_patches)
-  
- 
-# Vérification : tous les patch_id mentionnés dans paires_patches doivent
-# exister réellement dans la couche patches.
+
+
+# Check: all patch_id values mentioned in paires_patches must
+# actually exist in the patches layer.
 
 ids_manquants <- setdiff(
   unique(
@@ -471,38 +521,38 @@ ids_manquants <- setdiff(
 if (length(ids_manquants) > 0) {
   
   stop(
-    "ERREUR : les patch_id suivants utilisés dans 'paires_patches' ",
-    "n'existent pas dans la couche 'patches' : ",
+    "ERROR: the following patch_id values used in 'paires_patches' ",
+    "do not exist in the 'patches' layer: ",
     paste(ids_manquants, collapse = ", ")
   )
 }
 
-cat("Nombre de paires de patches à connecter :", nrow(paires_patches), "\n\n")
+cat("Number of patch pairs to connect:", nrow(paires_patches), "\n\n")
 
 
 # ------------------------------------------------------------------------------
-# 7. FONCTION : POINTS DE BORDURE LES PLUS PROCHES ENTRE DEUX PATCHES
+# 7. FUNCTION: NEAREST BOUNDARY POINTS BETWEEN TWO PATCHES
 # ------------------------------------------------------------------------------
 
 obtenir_points_bordure <- function(patch_a_geom, patch_b_geom) {
   
-  # st_nearest_points crée une ligne reliant les deux points
-  # les plus proches entre les deux patches
+  # st_nearest_points creates a line connecting the two
+  # nearest points between the two patches
   ligne_plus_courte <- st_nearest_points(
     patch_a_geom,
     patch_b_geom
   )
   
-  # Extraction des coordonnées des deux extrémités de la ligne
+  # Extract the coordinates of the two endpoints of the line
   coordonnees <- st_coordinates(ligne_plus_courte)
   
-  # Premier point = point situé sur le patch A
+  # First point = point located on patch A
   point_depart <- st_sfc(
     st_point(coordonnees[1, 1:2]),
     crs = st_crs(patch_a_geom)
   )
   
-  # Dernier point = point situé sur le patch B
+  # Last point = point located on patch B
   point_arrivee <- st_sfc(
     st_point(coordonnees[nrow(coordonnees), 1:2]),
     crs = st_crs(patch_b_geom)
@@ -515,12 +565,12 @@ obtenir_points_bordure <- function(patch_a_geom, patch_b_geom) {
 }
 
 # ------------------------------------------------------------------------------
-# 7B. VÉRIFICATION DE LA CORRESPONDANCE PATCH_ID / GÉOMÉTRIE
+# 7B. CHECK THAT PATCH_ID MATCHES THE CORRESPONDING GEOMETRY
 # ------------------------------------------------------------------------------
 
 cat("\n")
 cat("====================================================\n")
-cat("VÉRIFICATION DES PATCHES UTILISÉS\n")
+cat("CHECKING THE PATCHES USED\n")
 cat("====================================================\n")
 
 for (id in unique(
@@ -539,29 +589,29 @@ for (id in unique(
     id,
     " : ",
     nombre_geometries,
-    " géométrie(s)\n",
+    " geometry/geometries\n",
     sep = ""
   )
   
   if (nombre_geometries != 1) {
     
     stop(
-      "ERREUR : le patch_id ",
+      "ERROR: patch_id ",
       id,
-      " correspond à ",
+      " corresponds to ",
       nombre_geometries,
-      " géométrie(s) dans la couche 'patches'. ",
-      "Chaque patch_id utilisé doit correspondre exactement à un polygone."
+      " geometries in the 'patches' layer. ",
+      "Each patch_id used must correspond to exactly one polygon."
     )
   }
 }
 
 cat(
-  "Contrôle patch_id / géométrie réussi.\n\n"
+  "patch_id / geometry check successful.\n\n"
 )
 
 # ------------------------------------------------------------------------------
-# 8. CALCUL DES POINTS DE BORDURE POUR CHAQUE PAIRE
+# 8. CALCULATE THE BOUNDARY POINTS FOR EACH PAIR
 # ------------------------------------------------------------------------------
 
 if (nrow(paires_patches) > 0) {
@@ -583,26 +633,26 @@ if (nrow(paires_patches) > 0) {
     id_b <- paires_patches$patch_b[i]
     
     
-    # Sélection du patch A
+    # Select patch A
     geom_a <- patches[
       patches$patch_id == id_a,
     ]
     
     
-    # Sélection du patch B
+    # Select patch B
     geom_b <- patches[
       patches$patch_id == id_b,
     ]
     
     
-    # Vérification de sécurité
+    # Safety check
     if (nrow(geom_a) != 1) {
       
       stop(
-        "ERREUR : le patch_a ",
+        "ERROR: patch_a ",
         id_a,
-        " ne correspond pas à un seul polygone. ",
-        "Nombre de géométries trouvées : ",
+        " does not correspond to a single polygon. ",
+        "Number of geometries found: ",
         nrow(geom_a)
       )
       
@@ -611,33 +661,33 @@ if (nrow(paires_patches) > 0) {
     if (nrow(geom_b) != 1) {
       
       stop(
-        "ERREUR : le patch_b ",
+        "ERROR: patch_b ",
         id_b,
-        " ne correspond pas à un seul polygone. ",
-        "Nombre de géométries trouvées : ",
+        " does not correspond to a single polygon. ",
+        "Number of geometries found: ",
         nrow(geom_b)
       )
       
     }
     
-    # Calcul des deux points de bordure
+    # Calculate the two boundary points
     points <- obtenir_points_bordure(
       st_geometry(geom_a),
       st_geometry(geom_b)
     )
     
     
-    # Extraction du premier point
+    # Extract the first point
     liste_points_depart[[i]] <- points$depart[[1]]
     
     
-    # Extraction du second point
+    # Extract the second point
     liste_points_arrivee[[i]] <- points$arrivee[[1]]
     
   }
   
   
-  # Conversion des listes de points en objets sfc_POINT
+  # Convert the point lists into sfc_POINT objects
   
   geometries_depart <- st_sfc(
     liste_points_depart,
@@ -650,7 +700,7 @@ if (nrow(paires_patches) > 0) {
   )
   
   
-  # Création de la couche sf finale
+  # Create the final sf layer
   
   points_bordure <- st_sf(
     
@@ -671,9 +721,9 @@ if (nrow(paires_patches) > 0) {
   )
   
   cat(
-    "Points de bordure calculés pour",
+    "Boundary points calculated for",
     nrow(points_bordure),
-    "paires de patches.\n\n"
+    "patch pairs.\n\n"
   )
   
   
@@ -682,62 +732,82 @@ if (nrow(paires_patches) > 0) {
   points_bordure <- NULL
   
   cat(
-    "paires_patches est vide : aucun point de bordure à calculer.\n"
+    "paires_patches is empty: no boundary points to calculate.\n"
   )
   
 }
 
 # ------------------------------------------------------------------------------
-# 9. VÉRIFICATIONS
+# 9. CHECKS
 # ------------------------------------------------------------------------------
 
-cat("=== VÉRIFICATION DES CRS ===\n")
-cat("zone_etude :", st_crs(zone_etude)$input, "\n")
-cat("patches :", st_crs(patches)$input, "\n")
-cat("parcelles_invekos :", st_crs(parcelles_invekos)$input, "\n")
-cat("occurrences_points :", st_crs(occurrences_points)$input, "\n")
+cat("=== CRS CHECK ===\n")
+cat("zone_etude:", st_crs(zone_etude)$input, "\n")
+cat("patches:", st_crs(patches)$input, "\n")
+cat("parcelles_invekos:", st_crs(parcelles_invekos)$input, "\n")
+cat("occurrences_points:", st_crs(occurrences_points)$input, "\n")
 
 
-cat("=== COLONNES DE LA COUCHE INVEKOS ===\n")
+cat("=== INVEKOS LAYER COLUMNS ===\n")
 print(names(parcelles_invekos))
-cat("\n-> Repère ici les noms EXACTS des colonnes pour : gross margin, type\n")
-cat("   de culture, statut bio/conventionnel, farm ID, classification d'usage.\n")
-cat("   On les utilisera tels quels à l'étape 2.\n\n")
+cat("\n-> Identify the EXACT column names for: gross margin, crop type,\n")
+cat("   organic/conventional status, farm ID, land-use classification.\n")
+cat("   We will use these names as they are in Step 2.\n\n")
 
 
 # ------------------------------------------------------------------------------
-# 10A. CARTE D'IDENTIFICATION DES PATCH_ID
+# 10A. PATCH_ID IDENTIFICATION MAP
 # ------------------------------------------------------------------------------
-# Cette carte n'affiche QUE les patches avec leur patch_id en étiquette.
-# Elle sert à identifier visuellement quels patches tu veux relier, pour
-# ensuite remplir la liste "paires_patches" à l'étape 6 ci-dessus.
+# This map displays ONLY the patches with their patch_id labels.
+# It is used to visually identify which patches you want to connect, so that
+# you can then fill in the "paires_patches" list in Step 6 above.
 
-centroides_labels <- st_centroid(patches)   # uniquement pour PLACER le texte,
-# n'a aucun rôle dans le modèle
+centroides_labels <- st_centroid(patches)   # used only to POSITION the text,
+# it has no role in the model
 
 ggplot() +
   geom_sf(data = zone_etude, fill = NA, color = "black", linewidth = 0.8) +
   geom_sf(data = patches, fill = "forestgreen", alpha = 0.5) +
   geom_sf_text(data = centroides_labels, aes(label = patch_id), size = 3, color = "black") +
-  labs(title = "Identification des patches",
-       subtitle = "Utilise ces patch_id pour construire ta liste de paires à l'étape 6") +
+  labs(title = "Patch identification",
+       subtitle = "Use these patch_id values to build your list of pairs in Step 6") +
   theme_minimal()
 
 
 # ------------------------------------------------------------------------------
-# 10B. VISUALISATION DE CONTRÔLE DES POINTS DE BORDURE
+# 10B. VISUAL CHECK OF THE BOUNDARY POINTS
+# ------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# This map displays ONLY the patches with their patch_id labels.
+# It is used to visually identify which patches you want to connect, so that
+# you can then fill in the "paires_patches" list in Step 6 above.
+
+centroides_labels <- st_centroid(patches)   # used only to POSITION the text,
+# it has no role in the model
+
+ggplot() +
+  geom_sf(data = zone_etude, fill = NA, color = "black", linewidth = 0.8) +
+  geom_sf(data = patches, fill = "forestgreen", alpha = 0.5) +
+  geom_sf_text(data = centroides_labels, aes(label = patch_id), size = 3, color = "black") +
+  labs(title = "Patch identification",
+       subtitle = "Use these patch_id values to build your list of pairs in Step 6") +
+  theme_minimal()
+
+
+# ------------------------------------------------------------------------------
+# 10B. VISUAL CHECK OF THE BOUNDARY POINTS
 # ------------------------------------------------------------------------------
 #
-# Cette carte affiche :
+# This map displays:
 #
-# - les patches ;
-# - les segments entre les points de bordure ;
-# - les points de départ ;
-# - les points d'arrivée ;
-# - les occurrences ponctuelles.
+# - the patches;
+# - the segments between the boundary points;
+# - the starting points;
+# - the ending points;
+# - the point occurrences.
 #
-# Les segments orange ne sont pas encore les chemins de moindre coût.
-# Ils servent uniquement à contrôler les points de départ et d'arrivée.
+# The orange segments are not yet the least-cost paths.
+# They are only used to check the starting and ending points.
 # ------------------------------------------------------------------------------
 
 if (
@@ -747,7 +817,7 @@ if (
   
   
   # ---------------------------------------------------------------------------
-  # 10B.1. Création des lignes de contrôle
+  # 10B.1. Creation of the check lines
   # ---------------------------------------------------------------------------
   
   liste_segments_controle <- vector(
@@ -767,10 +837,10 @@ if (
     )
     
     
-    # Chaque ligne possède deux sommets :
+    # Each line has two vertices:
     #
-    # 1. le point de bordure du patch A ;
-    # 2. le point de bordure du patch B.
+    # 1. the boundary point of patch A;
+    # 2. the boundary point of patch B.
     
     coordonnees_ligne <- rbind(
       depart[1, 1:2],
@@ -785,7 +855,7 @@ if (
   }
   
   
-  # Conversion de la liste en objet sfc_LINESTRING
+  # Convert the list into an sfc_LINESTRING object
   
   geometries_segments <- st_sfc(
     liste_segments_controle,
@@ -793,7 +863,7 @@ if (
   )
   
   
-  # Création de la couche sf des segments
+  # Create the sf layer containing the segments
   
   segments_controle <- st_sf(
     
@@ -806,7 +876,7 @@ if (
   )
   
   # ---------------------------------------------------------------------------
-  # 10B.2. Carte de contrôle
+  # 10B.2. Check map
   # ---------------------------------------------------------------------------
   
   ggplot() +
@@ -858,10 +928,10 @@ if (
     
     labs(
       title =
-        "Contrôle : points de bordure les plus proches entre paires de patches",
+        "Check: nearest boundary points between patch pairs",
       
       subtitle =
-        "Pointillés oranges = liaison directe entre les bordures, pas le chemin final"
+        "Orange dashed lines = direct connection between boundaries, not the final path"
     ) +
     
     theme_minimal()
@@ -870,51 +940,51 @@ if (
 } else {
   
   cat(
-    "paires_patches est vide : aucune carte de contrôle à produire.\n"
+    "paires_patches is empty: no check map to produce.\n"
   )
   
 }
 # ==============================================================================
-# PROCHAINE ÉTAPE (script 02) : jointure spatiale patches/INVEKOS, puis
-# normalisation des variables de coût, en vue de la grille de coût pour
-# leastcostpath. Les points "depart"/"arrivee" calculés ici serviront
-# d'origin/destination pour create_lcp() sur cette grille.
+# NEXT STEP (script 02): spatial join between patches and INVEKOS, followed by
+# normalization of the cost variables, in preparation for the cost grid used
+# by leastcostpath. The "depart"/"arrivee" points calculated here will be used
+# as the origin/destination for create_lcp() on this grid.
 # ==============================================================================
 
 
 
 # ==============================================================================
-# MÉMOIRE - Reconnexion des patches de pâturage
+# MASTER'S THESIS - Reconnecting grazing patches
 # Hungarian Grey Cattle
-# Parc national Neusiedler See-Seewinkel, Autriche
+# Neusiedler See-Seewinkel National Park, Austria
 #
-# ÉTAPE 2 / 5 : Construction de la surface de coût
+# STEP 2 / 5: Construction of the cost surface
 #
-# VERSION ACTUELLE DU MODÈLE :
+# CURRENT MODEL VERSION:
 #
-# 1. Le chemin doit rester EXCLUSIVEMENT sur des parcelles INVEKOS.
+# 1. The path must remain EXCLUSIVELY within INVEKOS parcels.
 #
-# 2. Les parcelles avec :
+# 2. Parcels with:
 #       - gross_marg = NA
 #       - gross_marg <= 0
-#    sont temporairement INTERDITES au passage.
+#    are temporarily FORBIDDEN for passage.
 #
-# 3. Les occurrences polygonales ne sont PAS utilisées.
+# 3. Polygon occurrences are NOT used.
 #
-# 4. Les occurrences ponctuelles reçoivent un buffer de 10 m.
+# 4. Point occurrences receive a 10 m buffer.
 #
-# 5. Une zone proche d'un plus grand nombre d'occurrences reçoit
-#    un coût plus faible.
+# 5. An area close to a larger number of occurrences receives
+#    a lower cost.
 #
-# IMPORTANT :
-# Nb_F (nombre d'exploitations traversées) n'est PAS calculé ici.
-# Cette variable dépend du chemin complet et sera calculée après la
-# génération des chemins.
+# IMPORTANT:
+# Nb_F (number of farms crossed) is NOT calculated here.
+# This variable depends on the complete path and will be calculated
+# after the paths have been generated.
 # ==============================================================================
 
 
 # ------------------------------------------------------------------------------
-# 1. CHARGEMENT DES LIBRAIRIES
+# 1. LOADING LIBRARIES
 # ------------------------------------------------------------------------------
 
 library(sf)
@@ -924,9 +994,9 @@ library(ggplot2)
 
 
 # ------------------------------------------------------------------------------
-# 2. VÉRIFICATION DES DONNÉES NÉCESSAIRES
+# 2. CHECKING THE REQUIRED DATA
 # ------------------------------------------------------------------------------
-# Le script 01 doit avoir été exécuté avant ce script.
+# Script 01 must have been run before this script.
 
 objets_necessaires <- c(
   "zone_etude",
@@ -944,70 +1014,70 @@ objets_manquants <- objets_necessaires[
 if (length(objets_manquants) > 0) {
   
   stop(
-    "ERREUR : les objets suivants sont absents de l'environnement R : ",
+    "ERROR: the following objects are missing from the R environment: ",
     paste(objets_manquants, collapse = ", "),
-    "\n\nExécute d'abord le script 01."
+    "\n\nRun script 01 first."
   )
   
 }
 
 # ------------------------------------------------------------------------------
-# UTILISATION DES PARCELLES PRÉPARÉES POUR LE MODÈLE
+# USING THE PARCELS PREPARED FOR THE MODEL
 # ------------------------------------------------------------------------------
 
-# Le script 01b traite les parcelles GRÜNBRACHE et GRÜNLANDBRACHE
-# et crée l'objet parcelles_invekos_modele.
+# Script 01b processes the GRÜNBRACHE and GRÜNLANDBRACHE parcels
+# and creates the parcelles_invekos_modele object.
 
 parcelles_modele <- parcelles_invekos_modele
 # ------------------------------------------------------------------------------
-# 3. PARAMÈTRES DU MODÈLE
+# 3. MODEL PARAMETERS
 # ------------------------------------------------------------------------------
 
-# Taille des cellules du raster
+# Raster cell size
 RESOLUTION <- 10
 
-# Distance autour de chaque occurrence ponctuelle
+# Distance around each point occurrence
 BUFFER_OCCURRENCES <- 10
 
 
 # ------------------------------------------------------------------------------
-# 4. POIDS DE PONDÉRATION
+# 4. WEIGHTING FACTORS
 # ------------------------------------------------------------------------------
 #
-# ⚠️ À DÉFINIR PLUS TARD
+# ⚠️ TO BE DEFINED LATER
 #
-# Pour que le script puisse fonctionner pendant les tests, les deux poids
-# sont temporairement identiques.
+# To allow the script to run during testing, the two weights
+# are temporarily set to the same value.
 #
-# IMPORTANT :
-# Ces valeurs ne constituent PAS encore un choix méthodologique définitif.
+# IMPORTANT:
+# These values do NOT yet represent a definitive methodological choice.
 
 POIDS_GROSS_MARGIN <- 0.5
 POIDS_OCCURRENCES  <- 0.5
 
 
 # ------------------------------------------------------------------------------
-# 5. CONTRÔLE DES GROSS MARGINS
+# 5. GROSS MARGIN CHECK
 # ------------------------------------------------------------------------------
 
 cat("\n")
 cat("====================================================\n")
-cat("CONTRÔLE DES GROSS MARGINS\n")
+cat("GROSS MARGIN CHECK\n")
 cat("====================================================\n")
 
 cat(
-  "Nombre total de parcelles INVEKOS :",
+  "Total number of INVEKOS parcels:",
   nrow(parcelles_invekos_modele),
   "\n"
 )
 cat(
-  "Parcelles avec gross_marg NA :",
+  "Parcels with gross_marg NA:",
   sum(is.na(parcelles_invekos_modele$gross_marg)),
   "\n"
 )
 
 cat(
-  "Parcelles avec gross_marg <= 0 :",
+  "Parcels with gross_marg <= 0:",
   sum(
     !is.na(parcelles_invekos_modele$gross_marg) &
       parcelles_invekos_modele$gross_marg <= 0
@@ -1017,14 +1087,14 @@ cat(
 
 
 # ------------------------------------------------------------------------------
-# 6. CRÉATION DES PARCELLES AUTORISÉES
+# 6. CREATION OF THE ALLOWED PARCELS
 # ------------------------------------------------------------------------------
 #
-# Une parcelle est utilisable uniquement si :
+# A parcel can be used only if:
 #
 # gross_marg > 0
 #
-# Les parcelles NA, nulles ou négatives sont exclues.
+# NA, zero or negative parcels are excluded.
 
 parcelles_autorisees <- parcelles_invekos_modele %>%
   filter(
@@ -1033,38 +1103,67 @@ parcelles_autorisees <- parcelles_invekos_modele %>%
   )
 
 cat(
-  "Nombre de parcelles AUTORISÉES :",
+  "Number of ALLOWED parcels:",
   nrow(parcelles_autorisees),
   "\n"
 )
 
 cat(
-  "Nombre de parcelles INTERDITES :",
+  "Number of FORBIDDEN parcels:",
   nrow(parcelles_invekos_modele) -
     nrow(parcelles_autorisees),
   "\n\n"
 )
 
 
-# Vérification de sécurité
+# Safety check
 
 if (nrow(parcelles_autorisees) == 0) {
   
   stop(
-    "ERREUR : aucune parcelle autorisée n'a été trouvée."
+    "ERROR: no allowed parcels were found."
   )
   
 }
 
+# ------------------------------------------------------------------------------
+# 6B. CHECKING THE GROSS MARGIN DISTRIBUTION
+# ------------------------------------------------------------------------------
+
+cat("\n")
+cat("====================================================\n")
+cat("GROSS MARGIN DISTRIBUTION\n")
+cat("====================================================\n")
+
+# Number of distinct values
+cat(
+  "Number of distinct values:",
+  length(unique(parcelles_autorisees$gross_marg)),
+  "\n"
+)
+
+# Descriptive statistics
+print(
+  summary(parcelles_autorisees$gross_marg)
+)
+
+# Quantiles
+print(
+  quantile(
+    parcelles_autorisees$gross_marg,
+    probs = c(0, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1),
+    na.rm = TRUE
+  )
+)
 
 # ------------------------------------------------------------------------------
-# 7. CRÉATION DU RASTER DE RÉFÉRENCE
+# 7. CREATION OF THE REFERENCE RASTER
 # ------------------------------------------------------------------------------
 #
-# Le raster couvre toute la zone d'étude.
+# The raster covers the entire study area.
 #
-# Mais seules les cellules correspondant aux parcelles autorisées
-# seront conservées à la fin.
+# However, only cells corresponding to allowed parcels
+# will be retained at the end.
 
 emprise <- ext(vect(zone_etude))
 
@@ -1076,38 +1175,38 @@ grille_reference <- rast(
 
 
 cat("====================================================\n")
-cat("GRILLE DE RÉFÉRENCE\n")
+cat("REFERENCE GRID\n")
 cat("====================================================\n")
 
 cat(
-  "Nombre de lignes :",
+  "Number of rows:",
   nrow(grille_reference),
   "\n"
 )
 
 cat(
-  "Nombre de colonnes :",
+  "Number of columns:",
   ncol(grille_reference),
   "\n"
 )
 
 cat(
-  "Nombre total de cellules :",
+  "Total number of cells:",
   ncell(grille_reference),
   "\n\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 8. CRÉATION DU MASQUE DES ZONES AUTORISÉES
+# 8. CREATION OF THE ALLOWED-AREA MASK
 # ------------------------------------------------------------------------------
 #
-# Toutes les parcelles autorisées reçoivent la valeur 1.
+# All allowed parcels are assigned the value 1.
 #
-# Les zones hors des parcelles autorisées restent NA.
+# Areas outside the allowed parcels remain NA.
 #
-# IMPORTANT :
-# Les cellules NA seront interdites au futur chemin.
+# IMPORTANT:
+# NA cells will be forbidden for the future path.
 
 parcelles_autorisees_vect <- vect(parcelles_autorisees)
 
@@ -1120,7 +1219,7 @@ masque_invekos <- rasterize(
 )
 
 
-# Comptage des cellules autorisées
+# Count the allowed cells
 
 nombre_cellules_autorisees <- global(
   !is.na(masque_invekos),
@@ -1130,18 +1229,17 @@ nombre_cellules_autorisees <- global(
 
 
 cat(
-  "Nombre de cellules autorisées :",
+  "Number of allowed cells:",
   nombre_cellules_autorisees,
   "\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 9. RASTERISATION DU GROSS MARGIN
+# 9. RASTERIZATION OF THE GROSS MARGIN
 # ------------------------------------------------------------------------------
 #
-# Chaque cellule reçoit le gross margin de la parcelle dans laquelle
-# elle se trouve.
+# Each cell receives the gross margin of the parcel it falls within.
 
 raster_gross_margin <- rasterize(
   parcelles_autorisees_vect,
@@ -1152,11 +1250,11 @@ raster_gross_margin <- rasterize(
 )
 
 
-# On applique explicitement le masque.
+# Explicitly apply the mask.
 #
-# Ainsi, même en cas de comportement inattendu lors de la rasterisation,
-# aucune cellule extérieure à une parcelle autorisée ne peut recevoir
-# une valeur utilisable.
+# This ensures that, even if unexpected behaviour occurs during rasterization,
+# no cell outside an allowed parcel can receive
+# a usable value.
 
 raster_gross_margin <- mask(
   raster_gross_margin,
@@ -1164,7 +1262,7 @@ raster_gross_margin <- mask(
 )
 
 
-# Contrôle
+# Check
 
 valeurs_gm <- values(
   raster_gross_margin,
@@ -1178,27 +1276,27 @@ cat("GROSS MARGIN\n")
 cat("====================================================\n")
 
 cat(
-  "Minimum :",
+  "Minimum:",
   min(valeurs_gm),
   "\n"
 )
 
 cat(
-  "Maximum :",
+  "Maximum:",
   max(valeurs_gm),
   "\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 10. NORMALISATION DU GROSS MARGIN
+# 10. NORMALIZATION OF THE GROSS MARGIN
 # ------------------------------------------------------------------------------
 #
-# Formule :
+# Formula:
 #
-# (valeur - minimum) / (maximum - minimum)
+# (value - minimum) / (maximum - minimum)
 #
-# Résultat :
+# Result:
 #
 # minimum = 0
 # maximum = 1
@@ -1210,7 +1308,7 @@ gm_max <- max(valeurs_gm)
 if (gm_min == gm_max) {
   
   stop(
-    "ERREUR : toutes les valeurs de gross margin sont identiques."
+    "ERROR: all gross margin values are identical."
   )
   
 }
@@ -1223,8 +1321,8 @@ gross_margin_normalise <- (
 )
 
 
-# Le masque est appliqué une nouvelle fois pour garantir que
-# les zones interdites restent NA.
+# Apply the mask once again to ensure that
+# forbidden areas remain NA.
 
 gross_margin_normalise <- mask(
   gross_margin_normalise,
@@ -1233,12 +1331,12 @@ gross_margin_normalise <- mask(
 
 
 # ------------------------------------------------------------------------------
-# 11. CRÉATION DES BUFFERS AUTOUR DES OCCURRENCES
+# 11. CREATION OF BUFFERS AROUND OCCURRENCES
 # ------------------------------------------------------------------------------
 #
-# Les occurrences polygonales sont volontairement ignorées.
+# Polygon occurrences are deliberately ignored.
 #
-# Chaque occurrence ponctuelle reçoit un buffer de 10 mètres.
+# Each point occurrence receives a 10-metre buffer.
 
 cat("\n")
 cat("====================================================\n")
@@ -1246,7 +1344,7 @@ cat("OCCURRENCES\n")
 cat("====================================================\n")
 
 cat(
-  "Nombre d'occurrences ponctuelles :",
+  "Number of point occurrences:",
   nrow(occurrences_points),
   "\n"
 )
@@ -1259,16 +1357,16 @@ buffers_occurrences <- st_buffer(
 
 
 # ------------------------------------------------------------------------------
-# 12. RASTERISATION DES OCCURRENCES
+# 12. RASTERIZATION OF OCCURRENCES
 # ------------------------------------------------------------------------------
 #
-# Nous voulons compter le nombre de buffers qui touchent chaque cellule.
+# We want to count the number of buffers intersecting each cell.
 #
-# Une cellule :
+# A cell:
 #
-# 0 = aucune occurrence proche
-# 1 = proche d'une occurrence
-# 2 = proche de deux occurrences
+# 0 = no nearby occurrence
+# 1 = close to one occurrence
+# 2 = close to two occurrences
 # etc.
 
 buffers_occurrences_vect <- vect(buffers_occurrences)
@@ -1284,10 +1382,10 @@ raster_occurrences <- rasterize(
 )
 
 
-# On applique le masque INVEKOS.
+# Apply the INVEKOS mask.
 #
-# Les occurrences situées hors des zones autorisées n'ont donc
-# aucun effet sur le calcul du coût.
+# Occurrences located outside the allowed areas therefore
+# have no effect on the cost calculation.
 
 raster_occurrences <- mask(
   raster_occurrences,
@@ -1295,7 +1393,7 @@ raster_occurrences <- mask(
 )
 
 
-# Contrôle
+# Check
 
 valeurs_occ <- values(
   raster_occurrences,
@@ -1304,19 +1402,19 @@ valeurs_occ <- values(
 
 
 cat(
-  "Nombre maximal d'occurrences dans une cellule :",
+  "Maximum number of occurrences in a cell:",
   max(valeurs_occ),
   "\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 13. NORMALISATION DES OCCURRENCES
+# 13. NORMALIZATION OF OCCURRENCES
 # ------------------------------------------------------------------------------
 #
-# 0 occurrence = 0
+# 0 occurrences = 0
 #
-# Nombre maximal observé = 1
+# Observed maximum number of occurrences = 1
 
 occ_min <- min(valeurs_occ)
 occ_max <- max(valeurs_occ)
@@ -1325,7 +1423,7 @@ occ_max <- max(valeurs_occ)
 if (occ_max == occ_min) {
   
   cat(
-    "\nATTENTION : aucune variation dans les occurrences.\n"
+    "\nWARNING: there is no variation in the occurrence values.\n"
   )
   
   occurrences_normalise <- raster_occurrences * 0
@@ -1348,27 +1446,27 @@ occurrences_normalise <- mask(
 
 
 # ------------------------------------------------------------------------------
-# 14. CONSTRUCTION DE LA SURFACE DE COÛT
+# 14. CONSTRUCTION OF THE COST SURFACE
 # ------------------------------------------------------------------------------
 #
-# VERSION ACTUELLE :
+# CURRENT VERSION:
 #
-# coût =
+# cost =
 #
-# poids_GM × gross_margin_normalisé
+# gross_margin_weight × normalized_gross_margin
 #
 # +
 #
-# poids_occurrences × (1 - occurrences_normalisées)
+# occurrence_weight × (1 - normalized_occurrences)
 #
 #
-# Donc :
+# Therefore:
 #
-# Gross margin élevé
-# → coût élevé
+# High gross margin
+# → high cost
 #
-# Beaucoup d'occurrences
-# → coût plus faible
+# Many occurrences
+# → lower cost
 
 grille_cout <- (
   POIDS_GROSS_MARGIN *
@@ -1381,16 +1479,16 @@ grille_cout <- (
 
 
 # ------------------------------------------------------------------------------
-# 15. APPLICATION FINALE DU MASQUE
+# 15. FINAL APPLICATION OF THE MASK
 # ------------------------------------------------------------------------------
 #
-# Cette étape garantit définitivement :
+# This step definitively ensures that:
 #
-# hors parcelles INVEKOS autorisées = NA
+# outside allowed INVEKOS parcels = NA
 #
-# Donc :
+# Therefore:
 #
-# passage impossible.
+# passage is impossible.
 
 grille_cout <- mask(
   grille_cout,
@@ -1398,21 +1496,21 @@ grille_cout <- mask(
 )
 
 # ------------------------------------------------------------------------------
-# 15A. GARANTIE D'UN COÛT STRICTEMENT POSITIF
+# 15A. GUARANTEE OF A STRICTLY POSITIVE COST
 # ------------------------------------------------------------------------------
 #
-# leastcostpath ne doit recevoir aucune cellule accessible avec un coût
-# inférieur ou égal à zéro.
+# leastcostpath must not receive any accessible cell with a cost
+# lower than or equal to zero.
 #
-# Les cellules interdites restent NA et ne sont donc PAS modifiées.
+# Forbidden cells remain NA and are therefore NOT modified.
 #
-# Seules les cellules accessibles ayant éventuellement un coût égal à zéro
-# reçoivent un très faible coût positif.
+# Only accessible cells that may have a cost equal to zero
+# are assigned a very small positive cost.
 
 COUT_MINIMUM <- 0.001
 
 
-# Identification des cellules accessibles ayant un coût <= 0
+# Identify accessible cells with a cost <= 0
 
 grille_cout <- ifel(
   
@@ -1426,9 +1524,9 @@ grille_cout <- ifel(
 )
 
 
-# Réapplication du masque par sécurité.
+# Reapply the mask as a safety measure.
 #
-# Les zones interdites restent obligatoirement NA.
+# Forbidden areas must remain NA.
 
 grille_cout <- mask(
   
@@ -1439,7 +1537,7 @@ grille_cout <- mask(
 )
 
 
-# Contrôle immédiat
+# Immediate check
 
 valeurs_cout_controle <- values(
   
@@ -1453,78 +1551,80 @@ valeurs_cout_controle <- values(
 if (any(valeurs_cout_controle <= 0)) {
   
   stop(
-    "ERREUR : certaines cellules accessibles possèdent encore un coût <= 0 ",
-    "après correction."
+    "ERROR: some accessible cells still have a cost <= 0 ",
+    "after correction."
   )
   
 }
 
 
 cat(
-  "\nCoût minimum strictement positif garanti :",
+  "\nStrictly positive minimum cost guaranteed:",
   min(valeurs_cout_controle),
   "\n\n"
 )
 
 # ==============================================================================
-# 15B. CONNEXION DES COMPOSANTES ACCESSIBLES SÉPARÉES PAR DE PETITS OBSTACLES
+# 15B. CONNECTING ACCESSIBLE COMPONENTS SEPARATED BY SMALL OBSTACLES
 # ==============================================================================
 #
-# OBJECTIF
+# OBJECTIVE
 # --------
 #
-# Certaines zones INVEKOS autorisées sont séparées par de petits espaces
-# actuellement interdits au passage :
+# Some allowed INVEKOS areas are separated by small gaps
+# that are currently forbidden for passage:
 #
-# - routes ;
-# - fossés ;
-# - bandes techniques ;
-# - petits espaces non couverts par une parcelle INVEKOS ;
-# - autres discontinuités étroites.
+# - roads;
+# - ditches;
+# - utility strips;
+# - small areas not covered by an INVEKOS parcel;
+# - other narrow discontinuities.
 #
-# Ces espaces apparaissent comme des cellules NA dans la grille de coût.
+# These areas appear as NA cells in the cost grid.
 #
-# Le modèle autorise ici la création de corridors artificiels minimaux
-# UNIQUEMENT lorsque deux composantes accessibles sont séparées par une
-# distance maximale de 50 mètres.
+# The model allows the creation of minimal artificial corridors
+# ONLY when two accessible components are separated by a
+# maximum distance of 50 metres.
 #
-# Une séparation supérieure à 50 mètres reste infranchissable.
+# A gap greater than 50 metres remains impassable.
 #
-# IMPORTANT :
+# IMPORTANT:
 #
-# Cette version utilise une recherche spatiale avec index spatial afin
-# d'éviter de comparer chaque composante à toutes les autres.
+# This version uses a spatial search with a spatial index in order
+# to avoid comparing every component with all the others.
 # ==============================================================================
 
 
 # ------------------------------------------------------------------------------
-# 1. PARAMÈTRES
+# 1. PARAMETERS
 # ------------------------------------------------------------------------------
 
-# Distance maximale permettant la création d'un corridor artificiel.
+# Maximum distance allowing the creation of an artificial corridor.
 
 DISTANCE_MAX_CORRIDOR <- 50
 
 
-# Coût attribué aux cellules artificiellement ouvertes.
+# Cost assigned to artificially opened cells.
 #
-# La surface de coût normale est comprise approximativement entre :
+# The normal cost surface ranges approximately between:
 #
-# 0.001 et 1
+# 0.001 and 1
 #
-# Le coût 2 est donc volontairement plus élevé.
+# A cost of 2 is therefore deliberately higher.
 #
-# Le modèle privilégiera les parcelles INVEKOS normales et n'utilisera
-# un corridor artificiel que lorsque celui-ci est nécessaire.
+# The model will favour normal INVEKOS parcels and will use
+# an artificial corridor only when necessary.
 
 COUT_CORRIDOR <- 2
 
 
-# ------------------------------------------------------------------------------
-# 2. IDENTIFICATION DES CELLULES ACCESSIBLES
+
+
+  # ------------------------------------------------------------------------------
+# 2. IDENTIFICATION OF ACCESSIBLE CELLS
 # ------------------------------------------------------------------------------
 #
-# Toute cellule dont le coût n'est pas NA est actuellement accessible.
+# Any cell whose cost is not NA is currently accessible.
 
 zones_accessibles <- ifel(
   !is.na(grille_cout),
@@ -1534,17 +1634,17 @@ zones_accessibles <- ifel(
 
 
 # ------------------------------------------------------------------------------
-# 3. IDENTIFICATION DES COMPOSANTES CONNECTÉES
+# 3. IDENTIFICATION OF CONNECTED COMPONENTS
 # ------------------------------------------------------------------------------
 #
-# Chaque groupe continu de cellules accessibles reçoit un identifiant.
+# Each continuous group of accessible cells receives an identifier.
 #
-# directions = 8 signifie que les cellules sont considérées comme connectées
-# lorsqu'elles se touchent :
+# directions = 8 means that cells are considered connected
+# when they touch:
 #
-# - horizontalement ;
-# - verticalement ;
-# - diagonalement.
+# - horizontally;
+# - vertically;
+# - diagonally.
 
 composantes <- patches(
   zones_accessibles,
@@ -1552,7 +1652,7 @@ composantes <- patches(
 )
 
 
-# Récupération des identifiants de composantes.
+# Retrieve the component identifiers.
 
 ids_composantes <- unique(
   values(
@@ -1569,24 +1669,24 @@ nombre_composantes_initial <- length(
 
 cat("\n")
 cat("====================================================\n")
-cat("CONNEXION DES COMPOSANTES ACCESSIBLES\n")
+cat("CONNECTING ACCESSIBLE COMPONENTS\n")
 cat("====================================================\n")
 
 cat(
-  "Nombre initial de composantes accessibles :",
+  "Initial number of accessible components:",
   nombre_composantes_initial,
   "\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 4. CONVERSION DES COMPOSANTES EN POLYGONES
+# 4. CONVERSION OF COMPONENTS INTO POLYGONS
 # ------------------------------------------------------------------------------
 #
-# Chaque composante raster est transformée en un polygone.
+# Each raster component is converted into a polygon.
 #
-# dissolve = TRUE permet de regrouper toutes les cellules appartenant
-# à une même composante.
+# dissolve = TRUE groups all cells belonging
+# to the same component.
 
 composantes_vect <- as.polygons(
   composantes,
@@ -1596,7 +1696,7 @@ composantes_vect <- as.polygons(
 )
 
 
-# Conversion vers sf.
+# Convert to sf.
 
 composantes_sf <- st_as_sf(
   composantes_vect
@@ -1604,13 +1704,13 @@ composantes_sf <- st_as_sf(
 
 
 # ------------------------------------------------------------------------------
-# 5. IDENTIFICATION DE LA COLONNE CONTENANT L'ID DES COMPOSANTES
+# 5. IDENTIFICATION OF THE COLUMN CONTAINING THE COMPONENT ID
 # ------------------------------------------------------------------------------
 #
-# terra attribue automatiquement une colonne contenant la valeur de chaque
-# composante.
+# terra automatically assigns a column containing the value of each
+# component.
 #
-# On récupère ici son nom automatiquement.
+# Here, we retrieve its name automatically.
 
 colonnes_attributs <- setdiff(
   names(composantes_sf),
@@ -1618,12 +1718,12 @@ colonnes_attributs <- setdiff(
 )
 
 
-# Vérification de sécurité.
+# Safety check.
 
 if (length(colonnes_attributs) == 0) {
   
   stop(
-    "ERREUR : aucune colonne d'identification des composantes n'a été trouvée."
+    "ERROR: no component identification column was found."
   )
   
 }
@@ -1632,7 +1732,7 @@ if (length(colonnes_attributs) == 0) {
 nom_colonne_composante <- colonnes_attributs[1]
 
 
-# Création d'un identifiant explicite.
+# Create an explicit identifier.
 
 composantes_sf$component_id <- seq_len(
   nrow(composantes_sf)
@@ -1640,23 +1740,23 @@ composantes_sf$component_id <- seq_len(
 
 
 cat(
-  "Nombre de composantes transformées en polygones :",
+  "Number of components converted into polygons:",
   nrow(composantes_sf),
   "\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 6. RECHERCHE RAPIDE DES COMPOSANTES PROCHES
+# 6. FAST SEARCH FOR NEARBY COMPONENTS
 # ------------------------------------------------------------------------------
 #
-# Au lieu de calculer la distance entre TOUTES les composantes, on utilise
+# Instead of calculating the distance between ALL components, we use
 # st_is_within_distance().
 #
-# Cette fonction utilise la recherche spatiale pour identifier directement
-# les composantes situées à DISTANCE_MAX_CORRIDOR mètres ou moins.
+# This function uses spatial indexing to directly identify
+# components located at DISTANCE_MAX_CORRIDOR metres or less.
 #
-# Cela évite les boucles exhaustives très coûteuses.
+# This avoids computationally expensive exhaustive loops.
 
 voisins_proches <- st_is_within_distance(
   composantes_sf,
@@ -1667,15 +1767,15 @@ voisins_proches <- st_is_within_distance(
 
 
 # ------------------------------------------------------------------------------
-# 7. CONSTRUCTION DE LA LISTE UNIQUE DES PAIRES PROCHES
+# 7. BUILDING THE UNIQUE LIST OF NEARBY PAIRS
 # ------------------------------------------------------------------------------
 #
-# Une même relation apparaît deux fois :
+# The same relationship appears twice:
 #
 # A -> B
 # B -> A
 #
-# Nous conservons uniquement les paires uniques.
+# We retain only unique pairs.
 
 paires_proches <- list()
 
@@ -1688,10 +1788,10 @@ for (i in seq_along(voisins_proches)) {
   voisins_i <- voisins_proches[[i]]
   
   
-  # Suppression :
+  # Remove:
   #
-  # - de la composante elle-même ;
-  # - des paires déjà traitées.
+  # - the component itself;
+  # - pairs that have already been processed.
   
   voisins_i <- voisins_i[
     voisins_i > i
@@ -1715,9 +1815,9 @@ for (i in seq_along(voisins_proches)) {
 
 
 cat(
-  "Nombre de paires de composantes situées à <= ",
+  "Number of component pairs located within <= ",
   DISTANCE_MAX_CORRIDOR,
-  " m : ",
+  " m: ",
   compteur_paires,
   "\n",
   sep = ""
@@ -1725,16 +1825,16 @@ cat(
 
 
 # ------------------------------------------------------------------------------
-# 8. CRÉATION DES CORRIDORS MINIMAUX
+# 8. CREATION OF MINIMAL CORRIDORS
 # ------------------------------------------------------------------------------
 #
-# Pour chaque paire proche :
+# For each nearby pair:
 #
-# 1. on calcule la ligne entre les deux points les plus proches ;
-# 2. cette ligne représente le corridor minimal ;
-# 3. on vérifie une nouvelle fois sa longueur.
+# 1. calculate the line between the two nearest points;
+# 2. this line represents the minimal corridor;
+# 3. check its length once again.
 #
-# La deuxième vérification est volontairement conservée comme sécurité.
+# The second check is deliberately retained as a safety measure.
 
 corridors_liste <- list()
 
@@ -1760,7 +1860,7 @@ if (compteur_paires > 0) {
     )
     
     
-    # Ligne reliant les deux points les plus proches.
+    # Line connecting the two nearest points.
     
     ligne_corridor <- st_nearest_points(
       geom_i,
@@ -1768,7 +1868,7 @@ if (compteur_paires > 0) {
     )
     
     
-    # Calcul de la longueur réelle du corridor.
+    # Calculate the actual corridor length.
     
     longueur_corridor <- as.numeric(
       st_length(
@@ -1777,9 +1877,9 @@ if (compteur_paires > 0) {
     )
     
     
-    # Sécurité :
+    # Safety check:
     #
-    # Le corridor est conservé uniquement si sa longueur est :
+    # The corridor is retained only if its length is:
     #
     # > 0
     # <= 50 m
@@ -1801,14 +1901,14 @@ if (compteur_paires > 0) {
 
 
 cat(
-  "Nombre de corridors effectivement créés :",
+  "Number of corridors actually created:",
   compteur_corridors,
   "\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 9. CONVERSION DES CORRIDORS EN OBJET SF
+# 9. CONVERSION OF CORRIDORS INTO AN SF OBJECT
 # ------------------------------------------------------------------------------
 
 if (compteur_corridors > 0) {
@@ -1836,14 +1936,14 @@ if (compteur_corridors > 0) {
 
 
 # ------------------------------------------------------------------------------
-# 10. RASTERISATION DES CORRIDORS
+# 10. RASTERIZATION OF CORRIDORS
 # ------------------------------------------------------------------------------
 #
-# Les corridors sont convertis en cellules raster sur la même grille que
+# The corridors are converted into raster cells using the same grid as
 # grille_cout.
 #
-# touches = TRUE permet de sélectionner toutes les cellules traversées
-# ou touchées par un corridor.
+# touches = TRUE selects all cells crossed
+# or touched by a corridor.
 
 if (!is.null(corridors_sf)) {
   
@@ -1863,12 +1963,12 @@ if (!is.null(corridors_sf)) {
   
   
   # ---------------------------------------------------------------------------
-  # 11. OUVERTURE UNIQUEMENT DES CELLULES ACTUELLEMENT INTERDITES
+  # 11. OPENING ONLY CELLS THAT ARE CURRENTLY FORBIDDEN
   # ---------------------------------------------------------------------------
   #
-  # Les cellules déjà accessibles conservent leur coût d'origine.
+  # Cells that are already accessible retain their original cost.
   #
-  # Seules les cellules NA traversées par un corridor deviennent accessibles.
+  # Only NA cells crossed by a corridor become accessible.
   
   cellules_a_ouvrir <- ifel(
     
@@ -1881,7 +1981,7 @@ if (!is.null(corridors_sf)) {
   )
   
   
-  # Attribution du coût des corridors.
+  # Assign the corridor cost.
   
   grille_cout <- ifel(
     
@@ -1897,13 +1997,13 @@ if (!is.null(corridors_sf)) {
   
   
   cat(
-    "Aucun corridor n'a été ajouté à la grille de coût.\n"
+    "No corridor has been added to the cost grid.\n"
   )
 }
 
 
 # ------------------------------------------------------------------------------
-# 12. VÉRIFICATION DU NOMBRE DE CELLULES OUVERTES
+# 12. CHECKING THE NUMBER OF OPENED CELLS
 # ------------------------------------------------------------------------------
 
 nombre_cellules_corridor <- sum(
@@ -1916,34 +2016,34 @@ nombre_cellules_corridor <- sum(
 
 
 cat(
-  "Nombre de cellules artificiellement ouvertes :",
+  "Number of artificially opened cells:",
   nombre_cellules_corridor,
   "\n"
 )
 
 
 cat(
-  "Distance maximale autorisée :",
+  "Maximum allowed distance:",
   DISTANCE_MAX_CORRIDOR,
   "m\n"
 )
 
 
 cat(
-  "Coût attribué aux corridors :",
+  "Cost assigned to corridors:",
   COUT_CORRIDOR,
   "\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 13. VÉRIFICATION DU NOMBRE DE COMPOSANTES APRÈS CORRIDORS
+# 13. CHECKING THE NUMBER OF COMPONENTS AFTER ADDING CORRIDORS
 # ------------------------------------------------------------------------------
 #
-# Cette vérification est importante.
+# This check is important.
 #
-# Elle permet de savoir si les corridors ont réellement reconnecté certaines
-# zones précédemment isolées.
+# It shows whether the corridors have actually reconnected some
+# previously isolated areas.
 
 zones_accessibles_apres_corridors <- ifel(
   !is.na(grille_cout),
@@ -1970,16 +2070,15 @@ nombre_composantes_apres <- length(
   ids_composantes_apres
 )
 
-
 cat(
-  "Nombre de composantes après création des corridors :",
+  "Number of components after corridor creation:",
   nombre_composantes_apres,
   "\n"
 )
 
 
 cat(
-  "Réduction du nombre de composantes :",
+  "Reduction in the number of components:",
   nombre_composantes_initial -
     nombre_composantes_apres,
   "\n\n"
@@ -1987,7 +2086,7 @@ cat(
 
 
 # ------------------------------------------------------------------------------
-# 14. CARTE DE CONTRÔLE DES CORRIDORS
+# 14. CORRIDOR CHECK MAP
 # ------------------------------------------------------------------------------
 
 grille_cout_controle_df <- as.data.frame(
@@ -2046,55 +2145,55 @@ ggplot() +
   labs(
     
     title =
-      "Surface de coût après connexion des petites discontinuités",
+      "Cost surface after connecting small discontinuities",
     
     subtitle =
       paste0(
-        "Corridors créés uniquement lorsque deux composantes sont séparées par <= ",
+        "Corridors created only when two components are separated by <= ",
         DISTANCE_MAX_CORRIDOR,
         " m"
       ),
     
-    fill = "Coût"
+    fill = "Cost"
   ) +
   
   theme_minimal()
 
 
 # ------------------------------------------------------------------------------
-# 15. FIN DU TRAITEMENT DES CORRIDORS
+# 15. END OF CORRIDOR PROCESSING
 # ------------------------------------------------------------------------------
 
 cat("====================================================\n")
-cat("CORRIDORS TERMINÉS\n")
+cat("CORRIDORS COMPLETED\n")
 cat("====================================================\n\n")
 
 # ==============================================================================
-# DIAGNOSTIC 1 - COMPOSANTES CONNECTÉES APRÈS CRÉATION DES CORRIDORS
+# DIAGNOSTIC 1 - CONNECTED COMPONENTS AFTER CORRIDOR CREATION
 # ==============================================================================
 #
-# Objectif :
-# Identifier les zones accessibles qui restent séparées les unes des autres
-# après la création des corridors artificiels de <= 50 m.
+# Objective:
+# Identify accessible areas that remain separated from one another
+# after the creation of artificial corridors of <= 50 m.
 #
-# Une composante = un ensemble continu de cellules accessibles.
+# One component = one continuous group of accessible cells.
 #
-# Les cellules NA restent interdites et ne participent pas aux composantes.
+# NA cells remain forbidden and are not included in the components.
 # ==============================================================================
 
 
 cat("\n")
 cat("====================================================\n")
-cat("DIAGNOSTIC DES COMPOSANTES ACCESSIBLES\n")
+cat("ACCESSIBLE COMPONENTS DIAGNOSTIC\n")
 cat("====================================================\n")
 
 
 # ------------------------------------------------------------------------------
-# 1. CRÉATION D'UN RASTER BINAIRE D'ACCESSIBILITÉ
+# 1. CREATION OF A BINARY ACCESSIBILITY RASTER
 # ------------------------------------------------------------------------------
 #
-# 1 = cellule accessible
-# NA = cellule interdite
+# 1 = accessible cell
+# NA = forbidden cell
 #
 
 raster_accessible <- ifel(
@@ -2105,16 +2204,16 @@ raster_accessible <- ifel(
 
 
 # ------------------------------------------------------------------------------
-# 2. IDENTIFICATION DES COMPOSANTES CONNECTÉES
+# 2. IDENTIFICATION OF CONNECTED COMPONENTS
 # ------------------------------------------------------------------------------
 #
-# directions = 8 signifie qu'une cellule peut être connectée :
+# directions = 8 means that a cell can be connected:
 #
-# - horizontalement
-# - verticalement
-# - diagonalement
+# - horizontally
+# - vertically
+# - diagonally
 #
-# Ce choix est cohérent avec un déplacement spatial en raster.
+# This choice is consistent with movement across a raster.
 #
 
 composantes <- patches(
@@ -2126,7 +2225,7 @@ composantes <- patches(
 
 
 # ------------------------------------------------------------------------------
-# 3. NOMBRE TOTAL DE COMPOSANTES
+# 3. TOTAL NUMBER OF COMPONENTS
 # ------------------------------------------------------------------------------
 
 nombre_composantes <- global(
@@ -2137,18 +2236,18 @@ nombre_composantes <- global(
 
 
 cat(
-  "Nombre de composantes accessibles restantes :",
+  "Number of remaining accessible components:",
   nombre_composantes,
   "\n\n"
 )
 
 # ------------------------------------------------------------------------------
-# 5D. CONSTRUCTION DE LA COUCHE DES CELLULES ACCESSIBLES
+# 5D. BUILDING THE ACCESSIBLE-CELL LAYER
 # ------------------------------------------------------------------------------
-# Chaque cellule non-NA de la grille de coût devient un point (son centre),
-# avec son numéro de cellule conservé. C'est sur cette couche que
-# st_nearest_feature() cherchera, pour chaque point de bordure, la cellule
-# accessible la plus proche.
+# Each non-NA cell in the cost grid becomes a point (its centre),
+# with its cell number retained. This is the layer on which
+# st_nearest_feature() will search, for each boundary point, for the
+# nearest accessible cell.
 
 toutes_valeurs   <- terra::values(grille_cout, mat = FALSE)
 cellules_valides <- which(!is.na(toutes_valeurs))
@@ -2164,22 +2263,22 @@ points_accessibles <- st_as_sf(
   crs = CRS_PROJET
 )
 
-cat("Nombre de cellules accessibles disponibles pour le rattachement :",
+cat("Number of accessible cells available for snapping:",
     nrow(points_accessibles), "\n\n")
 
 # ------------------------------------------------------------------------------
-# 4. NOMBRE DE CELLULES PAR COMPOSANTE
+# 4. NUMBER OF CELLS PER COMPONENT
 # ------------------------------------------------------------------------------
 
-# terra::freq() renvoie les fréquences des valeurs présentes dans le raster.
+# terra::freq() returns the frequencies of the values present in the raster.
 #
-# Dans notre cas :
+# In our case:
 #
-# - value = identifiant de la composante
-# - count = nombre de cellules appartenant à cette composante
+# - value = component identifier
+# - count = number of cells belonging to that component
 #
-# La colonne éventuelle "layer" est supprimée car elle n'est pas utile
-# pour le diagnostic.
+# The optional "layer" column is removed because it is not needed
+# for the diagnostic.
 
 table_composantes <- as.data.frame(
   terra::freq(
@@ -2188,10 +2287,10 @@ table_composantes <- as.data.frame(
 )
 
 
-# On conserve uniquement :
+# We retain only:
 #
-# - l'identifiant de la composante
-# - le nombre de cellules
+# - the component identifier
+# - the number of cells
 
 table_composantes <- table_composantes %>%
   select(
@@ -2200,12 +2299,12 @@ table_composantes <- table_composantes %>%
   )
 
 # ------------------------------------------------------------------------------
-# 5. CALCUL DE LA SURFACE
+# 5. AREA CALCULATION
 # ------------------------------------------------------------------------------
 #
-# La résolution est de 10 m.
+# The resolution is 10 m.
 #
-# Une cellule = 10 x 10 = 100 m².
+# One cell = 10 x 10 = 100 m².
 #
 
 surface_cellule_m2 <- RESOLUTION^2
@@ -2221,7 +2320,7 @@ table_composantes$surface_ha <-
 
 
 # ------------------------------------------------------------------------------
-# 6. TRI DE LA PLUS GRANDE À LA PLUS PETITE
+# 6. SORTING FROM LARGEST TO SMALLEST
 # ------------------------------------------------------------------------------
 
 table_composantes <- table_composantes %>%
@@ -2231,10 +2330,10 @@ table_composantes <- table_composantes %>%
 
 
 # ------------------------------------------------------------------------------
-# 7. AFFICHAGE DES RÉSULTATS
+# 7. DISPLAYING THE RESULTS
 # ------------------------------------------------------------------------------
 
-cat("TAILLE DES COMPOSANTES ACCESSIBLES :\n\n")
+cat("SIZE OF ACCESSIBLE COMPONENTS:\n\n")
 
 print(
   table_composantes
@@ -2242,7 +2341,7 @@ print(
 
 
 # ------------------------------------------------------------------------------
-# 8. IDENTIFICATION DE LA COMPOSANTE PRINCIPALE
+# 8. IDENTIFICATION OF THE MAIN COMPONENT
 # ------------------------------------------------------------------------------
 
 composante_principale <-
@@ -2252,19 +2351,19 @@ composante_principale <-
 cat("\n")
 
 cat(
-  "Composante principale :",
+  "Main component:",
   composante_principale,
   "\n"
 )
 
 cat(
-  "Nombre de cellules :",
+  "Number of cells:",
   table_composantes$nombre_cellules[1],
   "\n"
 )
 
 cat(
-  "Surface approximative (ha) :",
+  "Approximate area (ha):",
   round(
     table_composantes$surface_ha[1],
     2
@@ -2273,7 +2372,7 @@ cat(
 )
 
 # ------------------------------------------------------------------------------
-# 9. CARTE DES COMPOSANTES RESTANTES
+# 9. MAP OF THE REMAINING COMPONENTS
 # ------------------------------------------------------------------------------
 
 composantes_df <- as.data.frame(
@@ -2308,22 +2407,22 @@ ggplot() +
   
   labs(
     title =
-      "Composantes accessibles après création des corridors",
+      "Accessible components after corridor creation",
     
     subtitle =
       paste(
         nombre_composantes,
-        "composantes accessibles restantes"
+        "accessible components remaining"
       ),
     
     fill =
-      "Composante"
+      "Component"
   ) +
   
   theme_minimal()
 
 # ------------------------------------------------------------------------------
-# 16. VÉRIFICATION DES VALEURS FINALES
+# 16. CHECKING THE FINAL VALUES
 # ------------------------------------------------------------------------------
 
 valeurs_cout <- values(
@@ -2334,37 +2433,37 @@ valeurs_cout <- values(
 
 cat("\n")
 cat("====================================================\n")
-cat("SURFACE DE COÛT FINALE\n")
+cat("FINAL COST SURFACE\n")
 cat("====================================================\n")
 
 cat(
-  "Coût minimum :",
+  "Minimum cost:",
   min(valeurs_cout),
   "\n"
 )
 
 cat(
-  "Coût maximum :",
+  "Maximum cost:",
   max(valeurs_cout),
   "\n"
 )
 
 cat(
-  "Nombre de cellules accessibles :",
+  "Number of accessible cells:",
   sum(!is.na(values(grille_cout))),
   "\n\n"
 )
 
 
 # ------------------------------------------------------------------------------
-# 17. CARTE 1 : PARCELLES AUTORISÉES ET INTERDITES
+# 17. MAP 1: ALLOWED AND FORBIDDEN PARCELS
 # ------------------------------------------------------------------------------
 
 parcelles_invekos_modele$statut_modele <- ifelse(
   !is.na(parcelles_invekos_modele$gross_marg) &
     parcelles_invekos_modele$gross_marg > 0,
-  "Autorisee",
-  "Interdite"
+  "Allowed",
+  "Forbidden"
 )
 
 ggplot() +
@@ -2385,18 +2484,29 @@ ggplot() +
   coord_sf() +
   
   labs(
-    title = "Parcelles accessibles au modèle",
+    title = "Parcels accessible to the model",
     subtitle =
-      "Accessible : gross margin > 0 | Interdite : NA ou gross margin <= 0",
-    fill = "Statut"
+      "Accessible: gross margin > 0 | Forbidden: NA or gross margin <= 0",
+    fill = "Status"
   ) +
   
   theme_minimal()
 
+# ------------------------------------------------------------------------------
 
 # ------------------------------------------------------------------------------
-# 18. CARTE 2 : GROSS MARGIN NORMALISÉ
+# 17B. GROSS MARGIN CLASSIFICATION FOR THE DESCRIPTIVE MAP
 # ------------------------------------------------------------------------------
+#
+# Gross margin remains a continuous quantitative variable in the LCP model.
+# This classification is used only to improve the readability
+# of its cartographic representation.
+#
+# It therefore does not modify the gross_margin_normalise variable used
+# to construct the cost surface.
+
+
+# Convert the raster into a dataframe for cartographic representation
 
 gross_margin_df <- as.data.frame(
   gross_margin_normalise,
@@ -2407,6 +2517,42 @@ gross_margin_df <- as.data.frame(
 names(gross_margin_df)[3] <- "gross_margin_normalise"
 
 
+# Define the boundaries of the five classes based on quantiles
+
+bornes_gm <- quantile(
+  gross_margin_df$gross_margin_normalise,
+  probs = seq(0, 1, length.out = 6),
+  na.rm = TRUE
+)
+
+
+# Remove any duplicate class boundaries
+
+bornes_gm <- unique(bornes_gm)
+
+
+# Assign a class to each cell
+
+gross_margin_df$gross_margin_classe <- cut(
+  gross_margin_df$gross_margin_normalise,
+  breaks = bornes_gm,
+  include.lowest = TRUE,
+  labels = FALSE
+)
+
+
+# Create labels corresponding to the value intervals
+
+etiquettes_gm <- paste0(
+  round(bornes_gm[-length(bornes_gm)], 2),
+  " – ",
+  round(bornes_gm[-1], 2)
+)
+
+# ------------------------------------------------------------------------------
+# 18. MAP 2: DISTRIBUTION OF NORMALIZED GROSS MARGIN
+# ------------------------------------------------------------------------------
+
 ggplot() +
   
   geom_raster(
@@ -2414,7 +2560,7 @@ ggplot() +
     aes(
       x = x,
       y = y,
-      fill = gross_margin_normalise
+      fill = factor(gross_margin_classe)
     )
   ) +
   
@@ -2425,64 +2571,22 @@ ggplot() +
     linewidth = 0.3
   ) +
   
-  scale_fill_viridis_c(
-    name = "Gross margin\normalisé"
+  scale_fill_viridis_d(
+    name = "Normalized\ngross margin",
+    labels = etiquettes_gm
   ) +
   
   coord_sf() +
   
   labs(
-    title = "Gross margin normalisé",
-    subtitle =
-      "0 = coût économique faible | 1 = coût économique élevé"
+    title = "Distribution of normalized gross margin",
+    subtitle = "Classification into five quantile classes"
   ) +
   
   theme_minimal()
 
-
 # ------------------------------------------------------------------------------
-# 19. CARTE 3 : OCCURRENCES ET BUFFERS
-# ------------------------------------------------------------------------------
-
-ggplot() +
-  
-  geom_sf(
-    data = parcelles_autorisees,
-    fill = "grey90",
-    color = NA
-  ) +
-  
-  geom_sf(
-    data = buffers_occurrences,
-    fill = NA,
-    color = "blue",
-    linewidth = 0.1,
-    alpha = 0.3
-  ) +
-  
-  geom_sf(
-    data = occurrences_points,
-    color = "red",
-    size = 0.3
-  ) +
-  
-  coord_sf() +
-  
-  labs(
-    title = "Occurrences ponctuelles et buffers",
-    subtitle =
-      paste(
-        "Buffer de",
-        BUFFER_OCCURRENCES,
-        "mètres autour de chaque occurrence"
-      )
-  ) +
-  
-  theme_minimal()
-
-
-# ------------------------------------------------------------------------------
-# 20. CARTE 4 : SURFACE DE COÛT FINALE
+# 20. MAP 4: FINAL COST SURFACE
 # ------------------------------------------------------------------------------
 
 grille_cout_df <- as.data.frame(
@@ -2513,26 +2617,26 @@ ggplot() +
   ) +
   
   scale_fill_viridis_c(
-    name = "Coût",
+    name = "Cost",
     option = "magma"
   ) +
   
   coord_sf() +
   
   labs(
-    title = "Surface de coût finale",
+    title = "Final cost surface",
     subtitle =
-      "Seules les parcelles INVEKOS autorisées sont accessibles"
+      "Only allowed INVEKOS parcels are accessible"
   ) +
   
   theme_minimal()
 
 
 # ------------------------------------------------------------------------------
-# 21. SAUVEGARDE DES RÉSULTATS
+# 21. SAVING THE RESULTS
 # ------------------------------------------------------------------------------
 
-# Surface de coût principale
+# Main cost surface
 
 chemin_grille_cout <- file.path(
   DOSSIER_DONNEES,
@@ -2547,7 +2651,7 @@ writeRaster(
 )
 
 
-# Masque des zones accessibles
+# Mask of accessible areas
 
 chemin_masque <- file.path(
   DOSSIER_DONNEES,
@@ -2562,7 +2666,7 @@ writeRaster(
 )
 
 
-# Gross margin normalisé
+# Normalized gross margin
 
 chemin_gm <- file.path(
   DOSSIER_DONNEES,
@@ -2577,7 +2681,7 @@ writeRaster(
 )
 
 
-# Occurrences normalisées
+# Normalized occurrences
 
 chemin_occ <- file.path(
   DOSSIER_DONNEES,
@@ -2594,29 +2698,29 @@ writeRaster(
 
 cat("\n")
 cat("====================================================\n")
-cat("SCRIPT 02 TERMINÉ\n")
+cat("SCRIPT 02 COMPLETED\n")
 cat("====================================================\n")
 
 cat(
-  "Surface de coût :",
+  "Cost surface:",
   chemin_grille_cout,
   "\n"
 )
 
 cat(
-  "Masque INVEKOS :",
+  "INVEKOS mask:",
   chemin_masque,
   "\n"
 )
 
 cat(
-  "Gross margin :",
+  "Gross margin:",
   chemin_gm,
   "\n"
 )
 
 cat(
-  "Occurrences :",
+  "Occurrences:",
   chemin_occ,
   "\n"
 )
@@ -2625,21 +2729,19 @@ cat("\n")
 
 
 # ==============================================================================
-# PROCHAINE ÉTAPE :
+# NEXT STEP:
 #
 # SCRIPT 03
 #
-# Calcul des chemins de moindre coût avec leastcostpath.
+# Calculation of least-cost paths using leastcostpath.
 #
-# Les chemins devront rester exclusivement sur les cellules non-NA
-# de la grille de coût.
+# The paths must remain exclusively within the non-NA cells
+# of the cost grid.
 # ==============================================================================
 
 cat(
-  "Nombre maximal d'occurrences dans une cellule :",
+  "Maximum number of occurrences in a cell:",
   max(valeurs_occ),
   
   "\n"
 )
-
-
